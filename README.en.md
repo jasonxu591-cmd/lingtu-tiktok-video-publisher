@@ -1,6 +1,6 @@
 # Lingtu TikTok Video Batch Publisher
 
-**[⬇ Download the latest ZIP (v0.6.0)](https://github.com/jasonxu591-cmd/lingtu-tiktok-video-publisher/releases/download/v0.6.0/lingtu-tiktok-video-publisher-V0.6.0.zip)** · [Guide in Chinese](.workflow/使用指南源稿.md) · [Release notes](https://github.com/jasonxu591-cmd/lingtu-tiktok-video-publisher/releases/latest) · [简体中文](README.md)
+**[⬇ Download the latest ZIP (v0.6.0)](https://github.com/jasonxu591-cmd/lingtu-tiktok-video-publisher/releases/download/v0.6.0/lingtu-tiktok-video-publisher-V0.6.0.zip)** · [Guide in Chinese](https://link2.cn/t/tiktok-video-publish-workflow) · [Release notes](https://github.com/jasonxu591-cmd/lingtu-tiktok-video-publisher/releases/latest) · [简体中文](README.md)
 
 Drop videos or folders into Codex or WorkBuddy. Specify the TikTok accounts, products and time zone. The workflow checks for duplicates and schedules videos for each account. Review the videos, captions, product links and local posting times before approving the batch.
 
