@@ -1,6 +1,6 @@
 # 灵途 TikTok 视频批量发布
 
-**[⬇ 下载最新版 ZIP（V0.6.0）](https://github.com/jasonxu591-cmd/lingtu-tiktok-video-publisher/releases/download/v0.6.0/lingtu-tiktok-video-publisher-V0.6.0.zip)** · [使用指南](.workflow/使用指南源稿.md) · [版本更新](https://github.com/jasonxu591-cmd/lingtu-tiktok-video-publisher/releases/latest) · [English](README.en.md)
+**[⬇ 下载最新版 ZIP（V0.6.0）](https://github.com/jasonxu591-cmd/lingtu-tiktok-video-publisher/releases/download/v0.6.0/lingtu-tiktok-video-publisher-V0.6.0.zip)** · [使用指南](https://link2.cn/t/tiktok-video-publish-workflow) · [版本更新](https://github.com/jasonxu591-cmd/lingtu-tiktok-video-publisher/releases/latest) · [English](README.en.md)
 
 把视频或文件夹拖进 Codex 或 WorkBuddy，告诉它发到哪些 TikTok 账号、是否挂商品、按哪个时区排期。工作流会检查重复素材，按账号安排时间。你可以在本地预览里逐条核对视频、文案、商品和发布时间，确认后再提交。
 
