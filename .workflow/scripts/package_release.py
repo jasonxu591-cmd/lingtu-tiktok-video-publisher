@@ -6,6 +6,7 @@ from tempfile import TemporaryDirectory
 from zipfile import ZipFile, ZIP_DEFLATED
 
 import dashboard
+from panel_demo import demo
 
 ROOT = Path(__file__).resolve().parents[2]
 FILES = """
@@ -25,6 +26,13 @@ FILES = """
 .workflow/scripts/intake.py
 .workflow/scripts/package_release.py
 .workflow/scripts/planning.py
+.workflow/scripts/panels.py
+.workflow/scripts/panels.js
+.workflow/scripts/panels.css
+.workflow/scripts/panels.html
+.workflow/scripts/panel_demo.py
+.workflow/scripts/brief.py
+.workflow/tests/test_panels.py
 .workflow/scripts/photos.py
 .workflow/scripts/music.py
 .workflow/scripts/publish_view.py
@@ -96,6 +104,7 @@ def package(output):
             else:
                 z.write(ROOT / entry, name + '/' + entry)
         z.writestr(name + '/发布管理.html', page)
+        z.writestr(name + '/.workflow/过程文件/模板体验.html',demo())
     return archive
 
 

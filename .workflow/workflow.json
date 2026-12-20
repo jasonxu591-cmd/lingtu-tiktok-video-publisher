@@ -2,7 +2,7 @@
   "schema_version": "0.1.0",
   "workflow_id": "tiktok-video-batch-publish",
   "name": "TikTok视频与图文批量发布",
-  "version": "0.7.2",
+  "version": "0.8.0",
   "kind": "workflow",
   "updated_at": "2026-12-20",
   "entrypoint": "AGENTS.md",
@@ -92,7 +92,10 @@
     "photo_module": ".workflow/scripts/photos.py",
     "music_script": ".workflow/scripts/music.py",
     "music_library": "素材库/音乐",
-    "startup_script": ".workflow/scripts/startup.py"
+    "startup_script": ".workflow/scripts/startup.py",
+    "panels_script": ".workflow/scripts/panels.py",
+    "brief_script": ".workflow/scripts/brief.py",
+    "demo": ".workflow/过程文件/模板体验.html"
   },
   "execution_mode": "agent_guided",
   "publish_included": true,

@@ -1,12 +1,16 @@
-# Lingtu TikTok Video Batch Publisher
+# Lingtu TikTok Video and Photo Batch Publisher
 
-**[⬇ Download ZIP from GitHub (v0.7.2)](https://github.com/jasonxu591-cmd/lingtu-tiktok-video-publisher/releases/download/v0.7.2/lingtu-tiktok-video-publisher-V0.7.2.zip)** · [Guide in Chinese](https://link2.cn/t/tiktok-video-publish-workflow#guide) · [Release notes](https://github.com/jasonxu591-cmd/lingtu-tiktok-video-publisher/releases/latest) · [简体中文](README.md)
+**[Published versions on GitHub](https://github.com/jasonxu591-cmd/lingtu-tiktok-video-publisher/releases)** · [Guide in Chinese](https://link2.cn/t/tiktok-video-publish-workflow#guide) · [Release notes](https://github.com/jasonxu591-cmd/lingtu-tiktok-video-publisher/releases/latest) · [简体中文](README.md)
 
 Drop videos or folders into Codex or WorkBuddy. Specify the TikTok accounts, products and time zone. The workflow checks for duplicates and schedules videos for each account. Review the videos, captions, product links and local posting times before approving the batch.
 
 ![Local dashboard with task counts and filters for account, date and status](docs/images/dashboard-preview.png)
 
 *The screenshot uses fictional coffee mug videos. The download starts with an empty dashboard. The interface and online guide are in Chinese.*
+
+## Local views in v0.8.0
+
+Open 发布管理.html and choose 打开五项离线演示 to try the media browser, account and product pickers, music player and scheduling calendar. Paste your selections back into the conversation. Local scripts summarize large results. Publishing still requires explicit approval of the complete batch preview.
 
 ## Try an example
 
@@ -31,7 +35,7 @@ Scheduled posts can remain pending after submission. Only `SUCCESS` and `COMPLET
 
 ## Verification
 
-Version 0.7.2 passed 67 local tests. An earlier version was tested in Codex for uploads, scheduling and status queries with one Business account. Final publication, live archiving, multiple accounts, shoppable videos and WorkBuddy still need end-to-end verification.
+Version 0.8.0 passed 76 local tests. An earlier version was tested in Codex for uploads, scheduling and status queries with one Business account. Final publication, live archiving, multiple accounts, shoppable videos and WorkBuddy still need end-to-end verification.
 
 ## Contact
 

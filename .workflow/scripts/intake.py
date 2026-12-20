@@ -211,6 +211,7 @@ def main():
     modes=parser.add_mutually_exclusive_group(required=True)
     modes.add_argument('--run')
     modes.add_argument('--check',action='store_true')
+    parser.add_argument('--brief',action='store_true',help='只返回计数和前十个需核对编号')
     parser.add_argument('--photo',action='store_true')
     parser.add_argument('--ordered',action='store_true',help='按传入顺序合为一篇')
     parser.add_argument('--platform',choices=['tiktok_business','tiktok_shop'])
@@ -223,7 +224,11 @@ def main():
         with exclusive(ROOT):
             data=collect(ROOT,args.paths,args.run,**options)
     summary={k:data[k] for k in ('intake','candidate_count','skipped','scanned_at')}
-    if args.photo:
+    if args.brief:
+        summary['skipped']=len(data['skipped'])
+        summary['review']=data['review_summary']
+        summary['attention']=[i for i,v in enumerate(data['items'],1) if v.get('blocked_from_new_batch') or v.get('errors') or v.get('duplicate_of') or v.get('repeated_images')][:10]
+    elif args.photo:
         summary['albums']=[{k:x.get(k) for k in ('originals','errors','history_status','duplicate_of','repeated_images')} for x in data['items']]
     print(json.dumps(summary,ensure_ascii=False))
 

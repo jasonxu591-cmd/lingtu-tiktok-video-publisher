@@ -1,12 +1,16 @@
-# 灵途 TikTok 视频批量发布
+# 灵途 TikTok 视频与图文批量发布
 
-**[⬇ 从 GitHub 下载 ZIP（V0.7.2）](https://github.com/jasonxu591-cmd/lingtu-tiktok-video-publisher/releases/download/v0.7.2/lingtu-tiktok-video-publisher-V0.7.2.zip)** · [使用指南](https://link2.cn/t/tiktok-video-publish-workflow#guide) · [版本更新](https://github.com/jasonxu591-cmd/lingtu-tiktok-video-publisher/releases/latest) · [English](README.en.md)
+**[GitHub 已发布版本](https://github.com/jasonxu591-cmd/lingtu-tiktok-video-publisher/releases)** · [使用指南](https://link2.cn/t/tiktok-video-publish-workflow#guide) · [版本更新](https://github.com/jasonxu591-cmd/lingtu-tiktok-video-publisher/releases/latest) · [English](README.en.md)
 
-把视频或文件夹拖进 Codex 或 WorkBuddy，告诉它发到哪些 TikTok 账号、是否挂商品、按哪个时区排期。工作流会检查重复素材，按账号安排时间。你可以在本地预览里逐条核对视频、文案、商品和发布时间，确认后再提交。
+把视频、图片或文件夹拖进 Codex 或 WorkBuddy，告诉它发到哪些 TikTok 账号、是否挂商品、按哪个时区排期。工作流会检查重复素材，按账号安排时间。你可以在本地预览里逐条核对视频、文案、商品和发布时间，确认后再提交。
 
 ![灵途发布管理示例，展示等待发布、处理中和已发布的任务，以及账号、日期和状态筛选](docs/images/dashboard-preview.png)
 
 *截图使用虚构的咖啡杯系列任务。下载包里的发布管理页从空白记录开始。*
+
+## V0.8.0 本地交互
+
+打开「发布管理.html」，点击「打开五项离线演示」体验素材翻页、账号分配、商品筛选、音乐试听和排期日历。实际任务中只展示用得上的页面。选好后复制选择到工作流对话，正式发布仍以完整批次预览为准。大批查询由本地脚本处理，默认只返回摘要与需要核对的条目。
 
 ## 先看一个例子
 
@@ -33,7 +37,7 @@
 
 ## 验证范围
 
-V0.7.2 已通过 67 项本地测试。旧版在 Codex 上验证过单账号 Business 视频上传、定时提交和状态查询。平台最终成功、真实归档、多账号、带货和 WorkBuddy 仍待完整验证。详见[验收摘要](.workflow/验收记录.md)和[本地工具说明](.workflow/本地工具说明.md)。
+V0.8.0 已通过 76 项本地测试。旧版在 Codex 上验证过单账号 Business 视频上传、定时提交和状态查询。平台最终成功、真实归档、多账号、带货和 WorkBuddy 仍待完整验证。详见[验收摘要](.workflow/验收记录.md)和[本地工具说明](.workflow/本地工具说明.md)。
 
 ## 联系我们
 

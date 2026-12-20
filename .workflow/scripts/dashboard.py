@@ -50,9 +50,11 @@ def launch_panel(root, has_history, exceptions):
         actions.extend([('刷新发布结果', '更新发布结果，查询原批次并重建发布管理页，不重新提交。'),
                         ('检查环境与账号', '启动')])
     actions.append(('设置发布方案', '帮我设置默认发布方案。先展示已有设置和需要补充的选项，等我确认再保存。'))
+    for label,prompt in [('预览素材','只检查我这次指定的素材，生成素材预览，不入库。'),('查看账号','只读查看带货账号和图文权限，生成账号选择页。'),('挑选商品','按我指定的账号查看商品候选，不添加橱窗。'),('音乐试听','查询我指定的账号和风格，生成音乐试听页，不收藏、不发布。'),('预览排期','核对本批账号的排期，用日历展示建议，不提交。')]:
+        actions.append((label,prompt))
     buttons = ''.join(f'<button type="button" data-prompt="{e(prompt)}">{label}</button>' for label,prompt in actions)
     return f'''<section class="launch"><h2>{title}</h2><p>{detail}</p>{path}
-<div>{buttons}</div>
+<div>{buttons}</div><a href=".workflow/过程文件/模板体验.html">打开五项离线演示 ↗</a>
 <p id="copy-status" role="status">按钮只复制指令。请在项目对话中发送，网页不会上传或发布。</p>
 <textarea id="copy-text" rows="3" aria-label="待发送的指令" readonly hidden></textarea></section>'''
 
