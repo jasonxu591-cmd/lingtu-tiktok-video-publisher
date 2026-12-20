@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 
 from publish_view import display_status
 from stability import recovery
+from startup import inspect_project
 from review_ui import assets, controls, metrics
 from inspect_media import annotate_history
 
@@ -26,6 +27,49 @@ def stamp(value):
 GUIDE_URL = json.loads((Path(__file__).resolve().parents[1] / 'workflow.json').read_text(encoding='utf-8'))['paths']['user_guide']
 
 
+
+def launch_panel(root, has_history, exceptions):
+    info = inspect_project(root)
+    fresh = not has_history and not info['pending'] and not info['damaged'] and info['plan_status'] == 'unset'
+    if fresh:
+        title = '开始第一次发布'
+        detail = '用 Codex 桌面版或 WorkBuddy 打开包含本页的整个文件夹，在项目对话里发送「启动」。'
+        path = '<ol><li>打开项目文件夹</li><li>发送「启动」，按提示授权</li><li>拖入视频或图片文件夹</li></ol>'
+        actions = [('复制启动指令', '启动'), ('只体验，不发布', '请用演练模式带我体验发布流程，不上传、不提交、不保存业务设置。')]
+    else:
+        title = '欢迎回来'
+        plan = {'check':'发布偏好需要核对', 'configured':'默认方案 · '+e(info['default']), 'unset':'未设置默认方案，仍可直接发布'}[info['plan_status']]
+        detail = plan + '。把新素材拖进原项目对话，核对完整预览后再确认。'
+        path = ''
+        actions = [('发布新作品', '只处理这次拖入的新素材，先检查重复和历史记录，再给我完整预览，暂不提交。')]
+        if info['pending']:
+            path += f'<p>本地有 {len(info["pending"])} 次执行尚未完成，继续前请先核对原任务。</p>'
+            actions.append(('继续上次任务', '请核对未完成的原任务和当前进度。有多次执行时先让我选择，不提交、不重发。'))
+        if exceptions or info['damaged']:
+            actions.append(('核对异常', '先核对失败、待核实和记录不全的原任务，列出处理建议，不重试或重发。'))
+        actions.extend([('刷新发布结果', '更新发布结果，查询原批次并重建发布管理页，不重新提交。'),
+                        ('检查环境与账号', '启动')])
+    actions.append(('设置发布方案', '帮我设置默认发布方案。先展示已有设置和需要补充的选项，等我确认再保存。'))
+    buttons = ''.join(f'<button type="button" data-prompt="{e(prompt)}">{label}</button>' for label,prompt in actions)
+    return f'''<section class="launch"><h2>{title}</h2><p>{detail}</p>{path}
+<div>{buttons}</div>
+<p id="copy-status" role="status">按钮只复制指令。请在项目对话中发送，网页不会上传或发布。</p>
+<textarea id="copy-text" rows="3" aria-label="待发送的指令" readonly hidden></textarea></section>'''
+
+
+HOME_STYLE = """<style>
+.launch{background:white;border:1px solid #dee5ec;border-radius:16px;padding:clamp(16px,3vw,28px);margin:18px 0;overflow-wrap:anywhere}
+.launch h2{margin:0 0 8px}.launch ol,.launch div{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 12px;padding:0}
+.launch li{list-style-position:inside;background:#f4f6fa;flex:1 1 215px;padding:12px;border-radius:10px}
+.launch li::marker{color:#176d62;font-weight:bold}
+.launch button{min-height:44px;padding:8px 16px;border-radius:10px}
+.launch button:first-child{background:#176d62;color:white;border-color:#176d62}
+.launch button:first-child:hover{background:#153c44}
+.launch textarea{width:100%;font:inherit;border-radius:8px;padding:8px;border:1px solid #dee5ec}
+#copy-status{font-size:13px;color:#556881}
+</style>"""
+
+
 def build(root):
     runs = root / '.workflow/任务'
     results, notices, names, scans = {}, [], {}, []
@@ -39,7 +83,7 @@ def build(root):
                 raise ValueError
             for item in manifest['items']:
                 if item.get('sha256'):
-                    names[item['sha256']] = Path(item['source_path']).name
+                    names[item['sha256']] = ('图文 '+str(len(item['images']))+' 张 · '+Path(item['relative_path']).parent.name if item.get('images') else Path(item['source_path']).name)
             report_time = stamp(manifest.get('scanned_at') or state.get('created_at'))
             scans.append((report_time,folder,manifest))
             for i, item in enumerate(state['items']):
@@ -84,6 +128,13 @@ def build(root):
                 link='副本不可用'
                 if file.is_file() and not file.is_symlink() and file.resolve().is_relative_to((root/'素材库').resolve()):
                     link=f'<a href="{quote(file.relative_to(root).as_posix())}">打开副本 ↗</a>'
+                if item.get('images'):
+                    links=[]
+                    for i,im in enumerate(item['images'],1):
+                        f=Path(im['source_path'])
+                        if f.is_file() and f.resolve()==f and f.is_relative_to(root/'素材库'):
+                            links.append(f'<a href="{quote(f.relative_to(root).as_posix())}">图 {i}</a>')
+                    link='　'.join(links) if len(links)==len(item['images']) else '图文副本不完整'
                 tag='历史拦截' if item.get('blocked_from_new_batch') else '已入库'
                 files.append(f'<p>{e(item["relative_path"])}　·　{tag}　·　{link}</p>')
             library_panel=(f'<h2>最近入库</h2><p class="muted">{e(folder.name)}　·　导入时的本地记录，不代表平台成功</p>'
@@ -99,6 +150,13 @@ def build(root):
                 continue
             tag = '素材异常' if item.get('inspection_status')!='metadata_readable' else ('检查过未提交' if item['history'] else '新候选')
             cards.append(f'<article data-account="" data-day="" data-flags="{tag}"><strong>{e(Path(item.get("source_path","")).name)}</strong><span>{tag} · 仅限上次检查范围</span></article>')
+    audio=[]
+    for song in sorted((root/'素材库/音乐').glob('*/*')):
+        if song.is_file() and song.resolve()==song and not song.is_symlink():
+            url=quote(song.relative_to(root).as_posix())
+            audio.append(f'<p>{e(song.name)}　<audio controls preload="none" src="{url}"></audio>　<a href="{url}">打开音频</a></p>')
+    if audio:
+        library_panel+='<h2>本地音乐</h2><details><summary>试听 '+str(len(audio))+' 首 · 仅供视频混音</summary>'+''.join(audio)+'</details>'
     metric = metrics([('已记录任务',len(results)),('等待发布',counts['等待发布']),('处理中及预审通过',counts['处理中']+counts['预审通过']),
                       ('已发布',counts['已发布']),('失败',sum(n for k,n in counts.items() if '失败' in k)),('待核实',counts['待核实'])])
     head, script = assets()
@@ -110,12 +168,14 @@ def build(root):
         warnings += '<details><summary>按处理方式汇总</summary>'+''.join(f'<p>{e(action)} · {count} 条</p>' for action,count in actions.items())+'</details>'
     generated = stamp(dt.datetime.now(ZoneInfo('Asia/Shanghai')).isoformat())
     return f'''<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-{head}<title>发布管理 · 灵途工作流</title></head><body><main><header>灵途工作流　/　TikTok 视频<a href="{escape(GUIDE_URL, quote=True)}">使用指南 ↗</a></header>
-<h1>发布管理</h1><p>本地快照 · 生成于 {generated}（北京时间）</p>
+{head}{HOME_STYLE}<title>发布管理 · 灵途工作流</title></head><body><main><header>灵途工作流　/　TikTok 视频与图文<a href="{escape(GUIDE_URL, quote=True)}">使用指南 ↗</a></header>
+<h1>发布管理</h1>
+{launch_panel(root, bool(scans or notices or results), bool(notices or counts['待核实'] or any('失败' in k for k in counts)))}
+<p>本地快照 · 生成于 {generated}（北京时间）</p>
 <p class="muted">仅汇总本目录的记录。刷新网页不会查询平台。要获取最新结果，请在对话中说“更新发布结果”。</p>
-{metric}{warnings}{library_panel}<h2>视频与任务</h2><p>{scan}</p>
+{metric}{warnings}{library_panel}<h2>作品与任务</h2><p>{scan}</p>
 <p class="muted">素材按内容去重，任务按发布记录统计。日期筛选使用查询日期（北京时间）。</p>
-{controls(False)}<div id="feed">{''.join(cards) or '<p>暂无逐条记录。将视频或文件夹拖进对话，在对话里说“先检查素材”。</p>'}</div>
+{controls(False)}<div id="feed">{''.join(cards) or '<p>暂无逐条记录。将视频、图片或文件夹拖进对话，在对话里说“先检查素材”。</p>'}</div>
 <footer>报告包含本地账号与任务信息，请勿公开分享。　<a href="https://app.ailingtu.com/video-center?tab=records">打开灵途发布记录 ↗</a></footer></main>{script}</body></html>'''
 
 

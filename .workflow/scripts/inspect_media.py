@@ -22,7 +22,7 @@ def natural_key(path):
 
 def annotate_history(result, runs, current_scan=None, exclude_run=None):
     """Conservative local index; the CLI remains the authority for submission."""
-    by_hash, history_errors = {}, []
+    by_hash, history_errors, mixes = {}, [], set()
     for folder in sorted(runs.iterdir()) if runs.is_dir() else []:
         if not folder.is_dir() or folder.name.startswith('.') or folder==exclude_run:
             continue
@@ -62,16 +62,24 @@ def annotate_history(result, runs, current_scan=None, exclude_run=None):
                 continue
             for item in inventory.get('items', []):
                 digest = item.get('sha256')
+                if item.get('mix'):
+                    mixes.add((item['mix']['original_sha256'],digest))
                 if digest and digest not in indexed:
                     by_hash.setdefault(digest, []).append({
                         'run_id': state.get('run_id') or state_path.parent.name,
                         'classification': classification, 'batch_id': batches[0] if len(batches) == 1 else None,
                         'post_id': None, 'platform_status': None})
-        except (OSError, ValueError, AttributeError, TypeError):
+        except (OSError, ValueError, AttributeError, TypeError, KeyError):
             history_errors.append({'path': str(state_path), 'error': 'history_unreadable'})
+    # A published mix also blocks reuse of its source video.
+    for original,digest in mixes:
+        if original!=digest:
+            by_hash.setdefault(original,[]).extend(by_hash.get(digest,[]))
     blocked = 0
     for item in result['items']:
         history = by_hash.get(item.get('sha256'), [])
+        if item.get('mix'):
+            history=history+by_hash.get(item['mix']['original_sha256'],[])
         blockers = [r for r in history if r['classification'] in
                     ('published', 'submitted', 'unknown_submission', 'unresolved_history','failed_before_submission')]
         item['history'] = history

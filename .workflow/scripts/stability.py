@@ -8,6 +8,7 @@ from pathlib import Path
 import sys
 from zoneinfo import ZoneInfo
 from inspect_media import annotate_history
+from photos import same_media, media_key, item_key, matches
 from publish_view import decode_batch,display_status,run_directory,sha256
 
 UTC=dt.timezone.utc
@@ -77,7 +78,9 @@ def review_digest(batch,rows):
     for row in rows:
         stable={k:v for k,v in row.items() if k not in ('errors','warnings','valid','status')}
         cover=(row.get('publish_options') or {}).get('coverFile')
-        fields=[stable,content(row['video_file']),content(cover) if cover else None]
+        names=media_key(row)
+        fingerprint=[content(n) for n in names] if row.get('image_files') else content(names[0])
+        fields=[stable,fingerprint,content(cover) if cover else None]
         h.update(json.dumps(fields,sort_keys=True,ensure_ascii=False,separators=(',',':')).encode())
     return h.hexdigest(),cache
 
@@ -120,18 +123,35 @@ def preflight(folder,payload,checks,now):
     digest,cache=review_digest(batch,rows)
     if digest!=confirmation.get('review_digest'):
         errors.append('预览或素材已变更，重新确认')
-    inventory={x['source_path']:x for x in manifest['items']}
+    inventory={item_key(x):x for x in manifest['items'] if x.get('inspection_status')=='metadata_readable'}
     history=annotate_history(manifest,folder.parent,exclude_run=folder)
     if history['history_errors']:
         errors.append('历史索引不完整')
     issues=slot_issues(rows,checks.get('occupied',{}),now,checks.get('margin_seconds',300))
     for i,row in enumerate(rows):
         reasons=issues.get(i,[])
-        item=inventory.get(row['video_file'])
-        if not item or item.get('inspection_status')!='metadata_readable' or item.get('sha256')!=cache[row['video_file']]:
+        item=inventory.get(media_key(row))
+        if not item or not same_media(item,row) or item.get('inspection_status')!='metadata_readable' or not matches(item,cache):
             reasons.append('素材与检查清单不符')
         elif item['blocked_from_new_batch']:
             reasons.append('命中历史，禁止换批重发')
+        opts=row.get('publish_options') or {}
+        music=opts.get('musicInfo') or opts.get('musicSoundInfo')
+        if music:
+            if checks.get('music_verified') is not True or not (music.get('id') or music.get('musicSoundId')):
+                reasons.append('未核实当前账号曲目')
+            if item and item.get('mix'):
+                reasons.append('本地混音与平台音乐冲突')
+        if row.get('image_files'):
+            if checks.get('photo_verified') is not True:
+                reasons.append('图文权限与图片规格未核实')
+            if row.get('platform')=='tiktok_business':
+                if not opts.get('privacyLevel') or any(Path(n).suffix.lower() not in ('.jpg','.jpeg','.webp') for n in media_key(row)):
+                    reasons.append('不带货图文格式或可见范围异常')
+            if any(opts.get(k) for k in ('coverFile','preCheck','autoAddMusic','isAdsOnly')) or opts.get('coverTimestampMs') is not None:
+                reasons.append('图文含不适用设置')
+            if music and any(k in music for k in ('videoOriginalSoundVolume','musicSoundVolume')):
+                reasons.append('图文不能设置视频音量')
         if row.get('platform') not in ('tiktok_business','tiktok_shop'):
             reasons.append('发布方式无效')
         if row.get('platform')=='tiktok_shop' and (not row.get('product_id') or checks.get('products_verified') is not True):

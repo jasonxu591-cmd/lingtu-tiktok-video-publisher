@@ -57,12 +57,12 @@ def product_image(row, output):
 
 def page(cards, label, counts, note, footer, warning='', historical=False):
     head,script=assets()
-    title='视频发布预览'
+    title='发布预览'
     summary=''.join(f'<div><b>{value}</b><span>{escape(key)}</span></div>' for key,value in counts)
     size=' pair' if len(cards)<=2 else ''
     return f'''<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">{head}<title>{title} · 灵途工作流</title></head>
-<body class="studio"><main><header><div><i class="logo"></i>灵途工作流 <span class="slash">/</span> TikTok 视频</div><span class="read">{escape(label)}</span></header>
+<body class="studio"><main><header><div><i class="logo"></i>灵途工作流 <span class="slash">/</span> TikTok 视频与图文</div><span class="read">{escape(label)}</span></header>
 <section class="intro"><div><h1>{title}</h1><p>{escape(note)}</p></div><div class="totals">{summary}</div></section>
 {warning}<details id="issues" hidden><summary></summary><div id="reasons"></div></details>
 {controls()}<div id="feed" class="cards{size}">{''.join(cards)}</div>

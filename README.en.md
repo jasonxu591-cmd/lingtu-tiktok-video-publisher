@@ -1,6 +1,6 @@
 # Lingtu TikTok Video Batch Publisher
 
-**[⬇ Download the latest ZIP (v0.6.2)](https://github.com/jasonxu591-cmd/lingtu-tiktok-video-publisher/releases/download/v0.6.2/lingtu-tiktok-video-publisher-V0.6.2.zip)** · [Guide in Chinese](https://link2.cn/t/tiktok-video-publish-workflow#guide) · [Release notes](https://github.com/jasonxu591-cmd/lingtu-tiktok-video-publisher/releases/latest) · [简体中文](README.md)
+**[⬇ Download ZIP from GitHub (v0.7.2)](https://github.com/jasonxu591-cmd/lingtu-tiktok-video-publisher/releases/download/v0.7.2/lingtu-tiktok-video-publisher-V0.7.2.zip)** · [Guide in Chinese](https://link2.cn/t/tiktok-video-publish-workflow#guide) · [Release notes](https://github.com/jasonxu591-cmd/lingtu-tiktok-video-publisher/releases/latest) · [简体中文](README.md)
 
 Drop videos or folders into Codex or WorkBuddy. Specify the TikTok accounts, products and time zone. The workflow checks for duplicates and schedules videos for each account. Review the videos, captions, product links and local posting times before approving the batch.
 
@@ -18,8 +18,8 @@ If all six videos are new, each account gets three. Check the calendar by accoun
 
 ## Quick start
 
-1. Extract the entire ZIP, including the hidden `.workflow/` directory. Open the folder in Codex or WorkBuddy. Open `发布管理.html` and click “使用指南” at the top right to view the [online guide](https://link2.cn/t/tiktok-video-publish-workflow#guide).
-2. Ask your agent to read `AGENTS.md` and check Python 3.9+, ffprobe, the [Lingtu CLI](https://lingtuzaowu.com/cli/install.md), the `lingtu-video-publish` skill and account authorization without uploading or submitting anything. Complete authorization locally. Keep credentials out of chat and Git.
+1. Follow the [setup guide](https://link2.cn/t/tiktok-video-publish-workflow#setup) or extract the entire ZIP and open the folder containing `发布管理.html` in Codex or WorkBuddy.
+2. Send **启动** (start) in the project chat. Follow the prompts to check Lingtu AI authorization and TikTok accounts. Reopen the same folder next time. The local dashboard lets you copy prompts.
 3. Drag in files or folders, provide a local path or place videos in `待发布/`. Put product information and captions in `参考/`. Import checks copies for duplicates and leaves originals in place.
 4. Verify TikTok Shop products for shoppable videos. Use a Business account for videos without product links. Approve the complete preview to submit the batch.
 
@@ -31,7 +31,7 @@ Scheduled posts can remain pending after submission. Only `SUCCESS` and `COMPLET
 
 ## Verification
 
-Version 0.6.2 passed 60 local tests. An earlier version was tested in Codex for uploads, scheduling and status queries with one Business account. Final publication, live archiving, multiple accounts, shoppable videos and WorkBuddy still need end-to-end verification.
+Version 0.7.2 passed 67 local tests. An earlier version was tested in Codex for uploads, scheduling and status queries with one Business account. Final publication, live archiving, multiple accounts, shoppable videos and WorkBuddy still need end-to-end verification.
 
 ## Contact
 

@@ -25,6 +25,8 @@ FILES = """
 .workflow/scripts/intake.py
 .workflow/scripts/package_release.py
 .workflow/scripts/planning.py
+.workflow/scripts/photos.py
+.workflow/scripts/music.py
 .workflow/scripts/publish_view.py
 .workflow/scripts/read_subtitles.swift
 .workflow/scripts/rehearsal.py
@@ -33,11 +35,13 @@ FILES = """
 .workflow/scripts/review.js
 .workflow/scripts/review_ui.py
 .workflow/scripts/stability.py
+.workflow/scripts/startup.py
 .workflow/tests/test_content_review.py
 .workflow/tests/test_experience.py
 .workflow/tests/test_gallery.py
 .workflow/tests/test_intake.py
 .workflow/tests/test_planning.py
+.workflow/tests/test_photos_music.py
 .workflow/tests/test_release.py
 .workflow/tests/test_stability.py
 .workflow/tests/test_workflow_tools.py
@@ -84,7 +88,7 @@ def package(output):
         if not path.is_file() or path.resolve() != path:
             raise ValueError(entry)
     output.mkdir(parents=True, exist_ok=True)
-    archive = output / (name + '.zip')
+    archive = output / f"lingtu-tiktok-video-publisher-V{meta['version']}.zip"
     with ZipFile(archive, 'x', ZIP_DEFLATED) as z:
         for entry in FILES:
             if entry.endswith('/.gitkeep'):

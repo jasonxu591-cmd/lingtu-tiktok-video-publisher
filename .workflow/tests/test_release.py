@@ -28,3 +28,22 @@ class GuideTests(unittest.TestCase):
             self.assertEqual(result, root / '.workflow/使用指南源稿.md')
             self.assertIn(dashboard.GUIDE_URL, result.read_text(encoding='utf-8'))
             self.assertEqual(list(root.glob('*.html')), [])
+
+    def test_launch_states(self):
+        from startup import inspect_project
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            self.assertIn('复制启动指令', dashboard.build(root))
+            self.assertEqual(list(root.iterdir()), [])
+            run = root / '.workflow/任务/sample'
+            run.mkdir(parents=True)
+            state = run/'执行状态.json'
+            state.write_text('{"status":"partial","items":[]}', encoding='utf-8')
+            (run/'素材清单.json').write_text('{"items":[]}', encoding='utf-8')
+            self.assertEqual(inspect_project(root)['pending'], ['sample'])
+            self.assertIn('继续上次任务', dashboard.build(root))
+            state.write_text('{"status":"completed","items":[]}', encoding='utf-8')
+            self.assertNotIn('继续上次任务', dashboard.build(root))
+            state.write_text('{', encoding='utf-8')
+            self.assertIn('核对异常', dashboard.build(root))
+            self.assertEqual(inspect_project(root)['damaged'], ['sample'])

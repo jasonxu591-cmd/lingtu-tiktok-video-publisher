@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 
 def validate(p):
     choices = {'platform': ('tiktok_business','tiktok_shop'), 'distribution':('all','distribute'),
-               'music':('original','recommend'), 'cover':('first','recommend'),
+               'music':('original','recommend','none','favorites','local'), 'cover':('first','recommend'),
                'existing':('fill','skip_day','append'), 'product':('recommend',)}
     allowed = set(choices) | {'accounts','group','timezone','times','language','per_day'}
     if not isinstance(p,dict) or not p or set(p)-allowed:

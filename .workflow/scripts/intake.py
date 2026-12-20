@@ -1,4 +1,4 @@
-"""Import explicit local video paths only. No login, remote checks or task submission."""
+"""Import explicit local video or photo paths only. No login, remote checks or task submission."""
 import argparse
 from contextlib import contextmanager
 import datetime as dt
@@ -10,6 +10,7 @@ import sys
 import tempfile
 from zoneinfo import ZoneInfo
 
+from photos import albums,store_album
 from inspect_media import inspect, annotate_history
 from publish_view import sha256,run_directory
 
@@ -43,8 +44,10 @@ def library_index(runs,library):
                 stored=item.get('library_relative')
                 if not stored:
                     continue
+                if item.get('media_type')=='photo':
+                    stored=str(Path(stored).parent)
                 path=library/stored
-                if path.is_file() and not path.is_symlink() and path.resolve()==path and path.is_relative_to(library):
+                if (path.is_dir() if item.get('media_type')=='photo' else path.is_file()) and not path.is_symlink() and path.resolve()==path and path.is_relative_to(library):
                     index.setdefault(item['sha256'],path)
         except (ValueError,OSError,TypeError,KeyError,AttributeError):
             raise ValueError('素材库索引不完整，停止写入') from None
@@ -103,7 +106,7 @@ def exclusive(root):
         yield
 
 
-def collect(root,paths,run=None):
+def collect(root,paths,run=None,photo=False,platform=None,ordered=False):
     paths=safe_inputs(root,paths)
     runs=root/'.workflow/任务'
     library=root/'素材库'
@@ -120,7 +123,9 @@ def collect(root,paths,run=None):
             or state.get('cli',{}).get('batch_ids') or state.get('confirmation',{}).get('confirmed')
             or prior.get('items') or prior.get('scanned_at')):
             raise ValueError('仅允许写入新的检查记录，原执行不可重写')
-    data=inspect(None,shutil.which('ffprobe'),selected=paths)
+    if ordered and not photo:
+        raise ValueError('--ordered 仅用于图文')
+    data=albums(paths,platform,ordered) if photo else inspect(None,shutil.which('ffprobe'),selected=paths)
     annotate_history(data,runs,exclude_run=folder)
     if data['history_errors']:
         raise ValueError('历史执行索引损坏，未写入素材库')
@@ -138,6 +143,29 @@ def collect(root,paths,run=None):
         item['original_path']=str(source)
         if item['inspection_status']!='metadata_readable':
             stats['unreadable']+=1
+            continue
+        if photo:
+            if digest in imported:
+                action='duplicates'
+            else:
+                stats['history_blocked' if item['blocked_from_new_batch'] else 'eligible']+=1
+                action='reused' if digest in index else ('copied' if folder else 'would_copy')
+            directory=index.get(digest) or (library/run/'图文'/digest if folder else None)
+            if directory:
+                if directory.resolve()!=directory:
+                    raise ValueError('图文目录异常')
+                if digest in index or digest in imported:
+                    for i,im in enumerate(item['images'],1):
+                        files=list(directory.glob(f'{i:02d}.*'))
+                        if len(files)!=1 or files[0].is_symlink() or sha256(files[0])!=im['sha256']:
+                            raise ValueError('已有图文副本缺失或被修改')
+                        im.update(source_path=str(files[0]),library_relative=files[0].relative_to(library).as_posix())
+                if action=='copied':
+                    store_album(item,library,directory,copy_verified)
+                item.update(source_path=item['images'][0]['source_path'],library_relative=item['images'][0]['library_relative'])
+            imported[digest]=directory
+            stats[action]+=1
+            item['import_action']=action
             continue
         if digest in imported:
             dest=imported[digest]
@@ -183,14 +211,21 @@ def main():
     modes=parser.add_mutually_exclusive_group(required=True)
     modes.add_argument('--run')
     modes.add_argument('--check',action='store_true')
+    parser.add_argument('--photo',action='store_true')
+    parser.add_argument('--ordered',action='store_true',help='按传入顺序合为一篇')
+    parser.add_argument('--platform',choices=['tiktok_business','tiktok_shop'])
     parser.add_argument('paths',nargs='+')
     args=parser.parse_args()
+    options=dict(photo=args.photo,platform=args.platform,ordered=args.ordered)
     if args.check:
-        data=collect(ROOT,args.paths)
+        data=collect(ROOT,args.paths,**options)
     else:
         with exclusive(ROOT):
-            data=collect(ROOT,args.paths,args.run)
-    print(json.dumps({k:data[k] for k in ('intake','candidate_count','skipped','scanned_at')},ensure_ascii=False))
+            data=collect(ROOT,args.paths,args.run,**options)
+    summary={k:data[k] for k in ('intake','candidate_count','skipped','scanned_at')}
+    if args.photo:
+        summary['albums']=[{k:x.get(k) for k in ('originals','errors','history_status','duplicate_of','repeated_images')} for x in data['items']]
+    print(json.dumps(summary,ensure_ascii=False))
 
 
 if __name__=='__main__':

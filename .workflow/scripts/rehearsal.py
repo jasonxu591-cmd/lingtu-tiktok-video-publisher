@@ -8,6 +8,7 @@ import shutil
 import sys
 import time
 from zoneinfo import ZoneInfo
+from photos import albums,item_key,matches as verified
 from inspect_media import inspect,annotate_history
 from stability import slot_issues,recovery
 from publish_view import run_directory,sha256
@@ -41,21 +42,26 @@ def scenarios():
         yield name,action,action==expected
 
 
-def build(folder,runs):
+def build(folder,runs,photo=False):
     start=time.monotonic()
-    result=annotate_history(inspect(folder,shutil.which('ffprobe')),runs)
+    source=albums([folder]) if photo else inspect(folder,shutil.which('ffprobe'))
+    result=annotate_history(source,runs)
     cards=[]
     matches=0
     for item in result['items']:
         file=Path(item['source_path'])
         try:
-            same=not file.is_symlink() and item['inspection_status']=='metadata_readable' and sha256(file)==item['sha256']
-        except OSError:
+            same=item['inspection_status']=='metadata_readable' and verified(item,{
+                n:sha256(n) for n in item_key(item) if not Path(n).is_symlink()})
+        except (OSError,KeyError):
             same=False
         matches+=int(same)
         status=('文件需复核' if not same else '历史记录不完整' if result['history_errors'] else
                 '历史防重拦截' if item['blocked_from_new_batch'] else '重复副本' if item['duplicate_of'] else '待核对发布设置')
-        info=f"{item['duration_sec']} 秒 · {item['width']} × {item['height']}" if same else '无法确认文件一致'
+        if photo:
+            info=str(len(item['originals']))+' 张 · '+(' → '.join(Path(n).name for n in item['originals']) if same else '、'.join(item['errors']))
+        else:
+            info=f"{item['duration_sec']} 秒 · {item['width']} × {item['height']}" if same else '无法确认文件一致'
         cards.append(f'''<div class="file"><b>{html.escape(item['relative_path'])}</b><span>{info}</span>
         <span>{'两次指纹一致' if same else '未通过复核'}</span><strong>{status}</strong></div>''')
     duration=time.monotonic()-start
@@ -74,9 +80,9 @@ section{{border:1px solid #e0e6e9;border-radius:14px;background:white;overflow:h
 .file,.case{{display:grid;gap:12px;align-items:center;padding:12px 18px;border-bottom:1px solid #eff1f2;overflow-wrap:anywhere}}.file{{grid-template-columns:1fr 1.2fr 1fr 1fr}}.case{{grid-template-columns:1fr 1.2fr auto}}
 em,strong{{justify-self:end;padding:3px 10px;border-radius:6px;font-size:13px;font-style:normal}}strong{{color:#934c11;background:#fff0db}}em{{background:#e2f5ec;color:#16665b}}footer{{margin-top:16px}}summary{{cursor:pointer;padding:14px 18px;color:#16665b;font-weight:600}}
 @media(max-width:670px){{main{{padding:14px}}.file,.case{{grid-template-columns:1fr 1fr;font-size:13px}}.case em{{grid-column:2}}.metrics div{{flex:1 1 40%}}}}
-</style></head><body><main><header>灵途工作流　/　TikTok 视频<small>{now} · 北京时间</small></header>
+</style></head><body><main><header>灵途工作流　/　TikTok {'图文' if photo else '视频'}<small>{now} · 北京时间</small></header>
 <h1>批量发布演练</h1><p>仅检查本地文件与执行记录。没有上传、创建任务或发布。</p>
-<div class="metrics"><div>候选视频<b>{len(cards)}</b></div><div>两次指纹一致<b>{matches}</b></div><div>历史拦截<b>{result['history_blocked_count']}</b></div><div>本次提交<b>0</b></div></div>
+<div class="metrics"><div>候选{'图文' if photo else '视频'}<b>{len(cards)}</b></div><div>两次指纹一致<b>{matches}</b></div><div>历史拦截<b>{result['history_blocked_count']}</b></div><div>本次提交<b>0</b></div></div>
 <h2>原片实测<small>扫描与复核 {duration:.2f} 秒 · 读取异常 {len(result['scan_errors'])}</small></h2>
 <section>{''.join(cards) or '没有候选视频'}</section>
 <footer>历史拦截只说明不能直接新建任务，不代表平台已发布。未查询线上授权、额度或排期。</footer>
@@ -88,14 +94,15 @@ em,strong{{justify-self:end;padding:3px 10px;border-radius:6px;font-size:13px;fo
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
+    parser.add_argument('--photo',action='store_true')
     parser.add_argument('--run',required=True)
     parser.add_argument('folder',type=Path)
     args=parser.parse_args()
     run=run_directory(ROOT,args.run)
     if not args.folder.is_dir():
         sys.exit('目录不存在')
-    page,stats=build(args.folder.resolve(),run.parent)
-    dest=ROOT/'.workflow/过程文件'/args.run/'V0.5_发布演练'
+    page,stats=build(args.folder.resolve(),run.parent,args.photo)
+    dest=ROOT/'.workflow/过程文件'/args.run/('V0.7_图文演练' if args.photo else 'V0.5_发布演练')
     dest.mkdir(parents=True,exist_ok=True)
     output=dest/'批量发布演练.html'
     if output.exists():

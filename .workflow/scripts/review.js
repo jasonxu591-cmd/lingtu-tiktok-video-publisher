@@ -56,6 +56,12 @@
       const detail=add(box,'details','','more');
       add(detail,'summary','发布设置与任务详情');
       detail.append(info,box.querySelector('.post'));
+      const album=media.querySelector('.album');
+      if(album && album.children.length>1){
+        const move=step=>album.scrollBy({left:step*album.clientWidth,behavior:'smooth'});
+        media.querySelector('.prev').onclick=()=>move(-1);
+        media.querySelector('.next').onclick=()=>move(1);
+      }
       const v=media.querySelector('video');
       if(v){
         const link=media.querySelector('a');if(link)detail.append(link);
@@ -107,7 +113,7 @@
         b.onclick=()=>{ $('#account').value=account;day.value=d;refresh();focusRow(group[0]); };
       }
     }
-    add(grid,'p','只列有任务的当地日期。点条数查看当天视频，重置可恢复全部。','muted');
+    add(grid,'p','只列有任务的当地日期。点条数查看当天作品，重置可恢复全部。','muted');
   }
   function refresh() {
     const q = input.value.trim().toLowerCase();
@@ -154,3 +160,20 @@
   };
   refresh(); $('.tools').hidden=false;
 })();
+
+document.querySelectorAll('[data-prompt]').forEach(button => {
+  button.addEventListener('click', async () => {
+    const message = document.querySelector('#copy-status');
+    const field = document.querySelector('#copy-text');
+    field.value = button.dataset.prompt;
+    field.hidden = false;
+    try {
+      await navigator.clipboard.writeText(field.value);
+      message.textContent = '已复制。请粘贴到 AI 助手的项目对话中发送。';
+    } catch {
+      field.focus();
+      field.select();
+      message.textContent = '请手动复制下方指令，粘贴到 AI 助手的项目对话中发送。';
+    }
+  });
+});

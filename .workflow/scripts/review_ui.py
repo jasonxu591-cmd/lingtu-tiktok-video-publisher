@@ -22,7 +22,7 @@ def metrics(pairs):
 
 
 def controls(preview=True):
-    views = '''<div class="switch"><button data-mode="cards" aria-pressed="true">视频卡片</button>
+    views = '''<div class="switch"><button data-mode="cards" aria-pressed="true">作品卡片</button>
 <button data-mode="calendar">排期日历</button><button data-mode="list">列表</button></div>''' if preview else ''
     return f'''<section class="tools" hidden>{views}
 <input type="search" aria-label="搜索" placeholder="搜索文件或文案">

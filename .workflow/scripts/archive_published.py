@@ -13,6 +13,8 @@ import subprocess
 import sys
 from zoneinfo import ZoneInfo
 
+from photos import same_media, item_key,media_key,matches
+from intake import copy_verified
 from publish_view import decode_batch, run_directory, sha256
 
 
@@ -45,41 +47,34 @@ def archive_entries(root, folder, payload, copy=False):
         if not re.fullmatch(r'[A-Za-z0-9_][A-Za-z0-9_.-]{0,100}', account) or account != item.get('creator_username'):
             raise ValueError('账号不匹配或无法安全作为目录名')
         source = sources.get(item.get('source_sha256'))
-        if not source or row.get('video_file') != source.get('source_path'):
+        if not source or not same_media(source,row):
             raise ValueError('CLI原素材路径与检查记录不一致')
-        original = Path(source['source_path'])
-        if original.is_symlink() or not original.is_file() or sha256(original) != source['sha256']:
+        originals=[Path(n) for n in media_key(row)]
+        if any(p.is_symlink() or not p.is_file() for p in originals) or not matches(source,{str(p):sha256(p) for p in originals}):
             raise ValueError('原素材缺失或指纹变化，停止归档')
+        original=originals[0]
         if (row.get('publish_options') or {}).get('publishImmediately'):
             raise ValueError('立即发布的当地日期需核对实际发布时间，本工具仅支持定时任务归档')
         local = dt.datetime.fromisoformat(row['scheduled_at'])
         if local.tzinfo is not None:
             raise ValueError('scheduled_at应为CLI当地时间')
         ZoneInfo(row['timezone'])  # Require a valid publishing timezone.
-        target = root / '已发布' / account / local.strftime('%Y-%m-%d') / (
-            local.strftime('%H%M') + '_' + str(post_id) + '_' + source['sha256'][:8] + original.suffix.lower())
-        # Refuse symlinked archive parents or destinations, including preexisting directories.
-        if target.is_symlink() or any(p.is_symlink() for p in target.parents if p == root or root in p.parents):
-            raise ValueError('归档路径含符号链接，停止归档')
-        action = 'would_copy'
-        if target.exists():
-            if sha256(target) != source['sha256']:
+        base=root/'已发布'/account/local.strftime('%Y-%m-%d')
+        stem=local.strftime('%H%M')+'_'+post_id+'_'+source['sha256'][:8]
+        photo=bool(row.get('image_files'))
+        target=base/stem if photo else base/(stem+original.suffix.lower())
+        outputs=[target/(f'{i:02d}'+p.suffix.lower()) for i,p in enumerate(originals,1)] if photo else [target]
+        digests=[x['sha256'] for x in source['images']] if photo else [source['sha256']]
+        for out,digest in zip(outputs,digests):
+            if out.is_symlink() or any(p.is_symlink() for p in out.parents if p==root or root in p.parents):
+                raise ValueError('归档路径含符号链接，停止归档')
+            if out.exists() and sha256(out)!=digest:
                 raise ValueError('归档目标已存在且内容不同，禁止覆盖')
-            action = 'already_archived'
-        elif copy:
-            target.parent.mkdir(parents=True, exist_ok=True)
-            created = False
-            try:
-                with original.open('rb') as src, target.open('xb') as dst:
-                    created = True
-                    shutil.copyfileobj(src, dst)
-                if sha256(target) != source['sha256']:
-                    raise ValueError('归档副本指纹校验失败')
-            except BaseException:
-                if created:
-                    target.unlink(missing_ok=True)
-                raise
-            action = 'copied'
+        action='already_archived' if all(o.exists() for o in outputs) else 'would_copy'
+        if copy and action=='would_copy':
+            for src,out,digest in zip(originals,outputs,digests):
+                copy_verified(src,root.resolve()/out.relative_to(root),digest)
+            action='copied'
         if copy:
             item['archive'] = {'path': str(target), 'original_path': str(original),
                                'sha256': source['sha256'], 'post_id': post_id,
@@ -87,6 +82,8 @@ def archive_entries(root, folder, payload, copy=False):
                                'date_basis': 'scheduled_local_date',
                                'platform_status': row['post_status'],
                                'recorded_at': dt.datetime.now(ZoneInfo('Asia/Shanghai')).isoformat()}
+            if photo:
+                item['archive']['original_paths']=list(media_key(row))
             # Persist each successful local copy; do not overwrite business status from partial data.
             state_path.write_text(json.dumps(state, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
         results.append({'post_id': post_id, 'action': action, 'archive_path': str(target)})

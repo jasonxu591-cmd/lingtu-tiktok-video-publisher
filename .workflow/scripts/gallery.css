@@ -63,3 +63,9 @@
 .studio #only{margin-right:auto}
 .studio .pages button:disabled{opacity:.45;cursor:default}
 .studio #position{min-width:45px;text-align:center;color:#567}
+.studio .album{position:absolute;inset:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;color:white}
+.studio .album>a{flex:0 0 100%;position:relative;scroll-snap-align:start;display:grid;place-items:center;color:white;overflow:hidden}
+.studio .album img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.studio .album span{position:absolute;bottom:12px;max-width:90%;padding:5px 10px;background:#0b1221de;border-radius:10px;font-size:12px;overflow-wrap:anywhere}
+.studio .media .prev,.studio .media .next{position:absolute;top:44%;background:#0b1221bd;color:white;border:1px solid #ffffff55;border-radius:50%;font-size:22px;width:36px;height:36px;padding:0}
+.studio .media .prev{left:6px}.studio .media .next{right:6px}
