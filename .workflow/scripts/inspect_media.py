@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Read-only inventory. This does not validate TikTok eligibility or publish."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import math
@@ -19,14 +20,19 @@ def natural_key(path):
             for x in re.split(r'(\d+)', str(path))]
 
 
-def annotate_history(result, runs):
+def annotate_history(result, runs, current_scan=None, exclude_run=None):
     """Conservative local index; the CLI remains the authority for submission."""
     by_hash, history_errors = {}, []
-    for state_path in sorted(runs.glob('*/执行状态.json')):
+    for folder in sorted(runs.iterdir()) if runs.is_dir() else []:
+        if not folder.is_dir() or folder.name.startswith('.') or folder==exclude_run:
+            continue
+        state_path=folder/'执行状态.json'
         try:
             state = json.loads(state_path.read_text(encoding='utf-8'))
             manifest = state_path.with_name('素材清单.json')
-            inventory = json.loads(manifest.read_text(encoding='utf-8')) if manifest.exists() else {}
+            inventory = json.loads(manifest.read_text(encoding='utf-8'))
+            if not isinstance(state.get('items'),list) or not isinstance(inventory.get('items'),list):
+                raise ValueError('缺少历史索引')
             indexed = set()
             for row in state.get('items', []):
                 digest = row.get('source_sha256')
@@ -37,7 +43,7 @@ def annotate_history(result, runs):
                 if submission == 'unknown':
                     classification = 'unknown_submission'
                 elif row.get('post_id') or submission == 'submitted':
-                    classification = 'published' if platform in ('SUCCESS', 'COMPLETED') else 'submitted'
+                    classification = 'published' if not row.get('refresh_error') and platform in ('SUCCESS', 'COMPLETED') else 'submitted'
                 elif submission == 'failed_before_submission':
                     classification = 'failed_before_submission'
                 else:
@@ -52,6 +58,8 @@ def annotate_history(result, runs):
             batches = state.get('cli', {}).get('batch_ids', [])
             unresolved = bool(confirmed or stage in ('submitting', 'submitted_pending_status', 'awaiting_platform'))
             classification = 'unresolved_history' if unresolved else 'preview_only' if batches else 'inspection_only'
+            if state_path.parent == current_scan and classification == 'inspection_only':
+                continue
             for item in inventory.get('items', []):
                 digest = item.get('sha256')
                 if digest and digest not in indexed:
@@ -65,12 +73,19 @@ def annotate_history(result, runs):
     for item in result['items']:
         history = by_hash.get(item.get('sha256'), [])
         blockers = [r for r in history if r['classification'] in
-                    ('published', 'submitted', 'unknown_submission', 'unresolved_history')]
+                    ('published', 'submitted', 'unknown_submission', 'unresolved_history','failed_before_submission')]
         item['history'] = history
         item['blocked_from_new_batch'] = bool(blockers or history_errors)
         item['history_status'] = ('requires_cli_review' if blockers or history_errors else
                                   'seen_not_submitted' if history else 'not_found_in_local_history')
         blocked += int(item['blocked_from_new_batch'])
+    readable = [i for i in result['items'] if i.get('inspection_status') == 'metadata_readable'
+                and not i.get('duplicate_of')]
+    result['review_summary'] = {
+        'new_candidates': sum(not i['blocked_from_new_batch'] and not i['history'] for i in readable),
+        'seen_unsubmitted': sum(i['history_status'] == 'seen_not_submitted' for i in readable),
+        'history_review': sum(i['blocked_from_new_batch'] for i in readable),
+        'unverified_or_bad': sum(i.get('inspection_status') != 'metadata_readable' for i in result['items'])}
     result['history_blocked_count'] = blocked
     result['history_errors'] = history_errors
     result['history_note'] = ('本地记录仅为索引；已提交、状态未知或历史损坏的素材不得另建批次重发。'
@@ -78,7 +93,7 @@ def annotate_history(result, runs):
     return result
 
 
-def inspect(folder, ffprobe):
+def inspect(folder, ffprobe, workers=3, selected=None):
     items, skipped, errors = [], [], []
     seen = {}
 
@@ -100,8 +115,8 @@ def inspect(folder, ffprobe):
             else:
                 skipped.append({'path': str(path), 'reason': 'not_video_candidate'})
 
-    for path in sorted(walk(folder), key=natural_key):
-        item = {'source_path': str(path), 'relative_path': str(path.relative_to(folder)),
+    def probe(path):
+        item = {'source_path': str(path), 'relative_path': relative[path],
                 'sha256': None, 'size_bytes': None, 'duplicate_of': None,
                 'inspection_status': 'unverified', 'duration_sec': None,
                 'width': None, 'height': None, 'codec': None, 'errors': []}
@@ -137,16 +152,43 @@ def inspect(folder, ffprobe):
             after = path.stat()
             if (before.st_size, before.st_mtime_ns) != (after.st_size, after.st_mtime_ns):
                 raise ValueError('file_changed_during_inspection')
-            previous = seen.get(item['sha256'])
-            item['duplicate_of'] = previous
-            if previous is None:
-                seen[item['sha256']] = str(path)
         except (OSError, ValueError, subprocess.SubprocessError) as exc:
             item['inspection_status'] = 'unreadable'
             # Do not persist ffprobe stderr or arbitrary file contents in logs.
             item['errors'].append(str(exc) if type(exc) is ValueError else type(exc).__name__)
-        items.append(item)
-    return {'schema_version': '0.1.0', 'source_directory': str(folder),
+        return item
+
+    relative = {}
+    for source in (selected if selected is not None else [folder]):
+        if source.is_symlink() or source.name.startswith('.'):
+            skipped.append({'path':str(source),'reason':'hidden_or_symlink'})
+            continue
+        if source.is_dir():
+            candidates=sorted(walk(source),key=natural_key)
+        elif source.is_file() and source.suffix.lower() in VIDEO_EXTENSIONS:
+            candidates=[source]
+        else:
+            skipped.append({'path':str(source),'reason':'not_video_candidate'})
+            continue
+        for path in candidates:
+            if not path.is_file():
+                skipped.append({'path':str(path),'reason':'not_regular_file'})
+                continue
+            if path in relative:
+                skipped.append({'path':str(path),'reason':'overlap'})
+                continue
+            base=source.parent if selected is not None else folder
+            relative[path]=str(path.relative_to(base))
+    paths = list(relative)
+    # Bound concurrent probes and outstanding work. Preserve the first path in natural order.
+    with ThreadPoolExecutor(max_workers=max(1,min(4,workers))) as pool:
+        for start in range(0,len(paths),64):
+            for item in pool.map(probe,paths[start:start+64]):
+                if item['sha256'] and item['inspection_status'] != 'unreadable':
+                    item['duplicate_of'] = seen.get(item['sha256'])
+                    seen.setdefault(item['sha256'], item['source_path'])
+                items.append(item)
+    return {'schema_version': '0.1.0', 'source_directory': str(folder) if folder else None,
             'ffprobe_available': bool(ffprobe), 'candidate_count': len(items),
             'unique_readable_count': sum(i['inspection_status'] == 'metadata_readable'
                                          and i['duplicate_of'] is None for i in items),
@@ -161,12 +203,13 @@ def main():
     parser.add_argument('--history-root', type=Path,
                         default=Path(__file__).resolve().parents[1] / '任务',
                         help='Read-only workflow history index; never a CLI state directory')
+    parser.add_argument('--workers', type=int, choices=range(1,5), default=3)
     args = parser.parse_args()
     folder = Path(args.folder).expanduser().resolve()
     if not folder.is_dir():
         print(json.dumps({'error': 'directory_not_found', 'path': str(folder)}, ensure_ascii=False))
         return 2
-    result = annotate_history(inspect(folder, shutil.which('ffprobe')), args.history_root)
+    result = annotate_history(inspect(folder, shutil.which('ffprobe'),args.workers), args.history_root)
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0
 

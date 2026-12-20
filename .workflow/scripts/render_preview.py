@@ -10,7 +10,10 @@ import sys
 from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
-from publish_view import decode_batch, run_directory
+from collections import Counter
+from stability import slot_issues,review_digest
+from gallery import page, thumbnail, product_image
+from publish_view import display_status, decode_batch, run_directory
 
 
 def esc(value):
@@ -43,8 +46,8 @@ def times(row):
 
 def fields(row):
     options = row.get('publish_options') or {}
-    music = options.get('musicInfo') or {}
-    music_text = (' / '.join(str(music[k]) for k in ('title', 'author', 'id') if music.get(k))
+    music = options.get('musicSoundInfo') or options.get('musicInfo') or {}
+    music_text = (' / '.join(str(music[k]) for k in ('musicSoundName','musicSoundArtist','musicSoundId','title','author','id') if music.get(k))
                   if music else '未另加平台音乐；原视频可能自带音乐')
     if music:
         music_text += '；音乐音量：' + str(music.get('musicSoundVolume', '平台默认（未返回）'))
@@ -55,73 +58,120 @@ def fields(row):
         cover = f'视频 {stamp} 毫秒截帧' if stamp is not None else '平台默认（未返回）'
     def boolean(name, yes, no):
         return yes if options.get(name) is True else no if options.get(name) is False else '平台默认（未返回）'
+    product = (row.get('product_id') or '未匹配商品') if row.get('platform') == 'tiktok_shop' else '不挂商品'
     return [
-        ('发布方式', {'tiktok_shop': 'TikTok Shop 带货', 'tiktok': 'TikTok 普通版',
-                    'tiktok_business': 'TikTok 高级版'}.get(row.get('platform'), row.get('platform'))),
-        ('商品 / 购物车标题', f"{row.get('product_id') or '不挂商品'} / {row.get('product_title') or '—'}"),
+        ('发布方式', {'tiktok_shop': 'TikTok Shop 带货', 'tiktok': '历史授权',
+                    'tiktok_business': '不带货'}.get(row.get('platform'), row.get('platform'))),
+        ('商品 / 购物车标题', f"{product} / {row.get('product_title') or '—'}"),
         ('音乐', music_text), ('封面', cover),
         ('AI标识', boolean('aigc', '开启', '关闭') if row.get('platform') != 'tiktok_shop'
          else boolean('isAiGenerated', '开启', '关闭')),
         ('品牌合作声明', boolean('brandContentToggle', '开启', '关闭')),
         ('自有品牌声明', boolean('brandOrganicToggle', '开启', '关闭')),
+        ('仅广告展示', boolean('isAdsOnly', '开启', '关闭') if row.get('platform') == 'tiktok_business' else '不适用'),
         ('评论', boolean('disableComment', '关闭', '允许')),
         ('合拍', boolean('disableDuet', '关闭', '允许')),
         ('拼接', boolean('disableStitch', '关闭', '允许')),
-        ('可见范围', options.get('privacyLevel') or '平台默认；CLI未返回具体值'),
-        ('预审', boolean('preCheck', '开启', '关闭')),
+        ('可见范围', '由账号设置决定' if row.get('platform') == 'tiktok_business' else '以平台为准'),
+        ('预审', boolean('preCheck', '开启', '关闭') if row.get('platform') == 'tiktok_shop' else '不适用'),
         ('地域', (options.get('locationInfo') or {}).get('locationName') or '未指定'),
-        ('任务状态', row.get('post_status') or row.get('status') or '未返回'),
-        ('校验问题', '；'.join(str(x) for x in row.get('errors', [])) or '本条未返回错误'),
+        ('任务状态', display_status(row) if row.get('post_id') or row.get('refresh_error') else '未提交'),
+        ('校验问题', '刷新失败，无法确认最新状态，请核对原任务' if row.get('refresh_error') else '；'.join(str(x) for x in row.get('errors', [])) or '本条未返回错误'),
     ]
 
 
-def render(payload, output, run_id):
+def render(payload, output, run_id, changed=()):
     batch, rows = decode_batch(payload)
-    rows = sorted(rows, key=lambda r: (str(r.get('creator_username')), str(r.get('scheduled_at')), int(r.get('index', 0))))
     data = payload['data']
     is_status = 'entries' in data or any(row.get('post_id') for row in rows)
     label = '已提交任务回看 · 不是新的发布确认' if is_status else '当前批次预览 · 等待对话确认'
-    cards, group = [], None
-    for number, row in enumerate(rows, 1):
+    items = [(int(r.get('index', i)), r) for i, r in enumerate(rows, 1)]
+    ids = {i for i, _ in items}
+    if len(ids) != len(rows) or set(changed) - ids:
+        raise ValueError('条目编号重复或修改编号不存在')
+    copies = Counter(r.get('video_file') for r in rows)
+    occupied={str(r.get('creator_username') or '').strip().lower():[] for r in rows}
+    clashes=slot_issues(rows,occupied,dt.datetime.now(dt.timezone.utc))
+    alerts={n:clashes.get(i,[]) for i,(n,_) in enumerate(items)}
+    cards, dates, accounts = [], set(), set()
+    issues = conflicts = 0
+    for number, row in sorted(items, key=lambda pair: (str(pair[1].get('creator_username')), str(pair[1].get('scheduled_at')), pair[0])):
+        if data.get('refresh_error'):
+            row = dict(row, refresh_error=True)
         local, beijing = times(row)
-        next_group = (row.get('creator_username'), str(row.get('scheduled_at', '立即发布'))[:10])
-        if next_group != group:
-            cards.append(f'<h2>{esc(next_group[0])} <span>{esc(next_group[1])}</span></h2>')
-            group = next_group
-        source = row.get('video_file', '')
+        account = row.get('creator_username') or '账号缺失'
+        accounts.add(account)
+        immediate = (row.get('publish_options') or {}).get('publishImmediately')
+        day, hour = ('立即发布', '即时') if immediate else (local[:10], local[11:16])
+        if not immediate:
+            dates.add(day)
+        source = row.get('video_file') or ''
         media = local_media(source, output)
         poster = local_media((row.get('publish_options') or {}).get('coverFile'), output)
+        if media and not poster:
+            stamp=(row.get('publish_options') or {}).get('coverTimestampMs') or 0
+            poster=thumbnail(source, output, float(stamp)/1000) or (thumbnail(source,output) if stamp else None)
         poster_attr = f' poster="{esc(poster)}"' if poster else ''
-        video = (f'<video controls playsinline preload="metadata" src="{esc(media)}"{poster_attr}></video>'
+        video = (f'<video controls playsinline preload="none" src="{esc(media)}"{poster_attr}></video>'
                  f'<a href="{esc(media)}">打开原视频</a>' if media else '<p class="warning">本地视频不可访问，请恢复原路径后查看。未验证播放。</p>')
+        shop = row.get('platform') == 'tiktok_shop'
+        product = (row.get('product_title') or row.get('product_id') or '未匹配商品') if shop else '不带货'
+        tags, problems = [], []
+        if shop and not row.get('product_id'):
+            problems.append('未匹配商品')
+        if not media:
+            problems.append('素材不可访问')
+        if not is_status and row.get('platform') not in ('tiktok_business','tiktok_shop'):
+            problems.append('请重新核对授权方式')
+        if not row.get('creator_username') or row.get('errors') or row.get('valid') is False:
+            problems.append('校验异常')
+        if is_status and '同账号同一分钟' in alerts[number]:
+            tags.append('同号同一时刻')
+        if not is_status:
+            problems.extend(alerts[number])
+        if '同账号同一分钟' in alerts[number]:
+            conflicts += 1
+        if is_status:
+            status = display_status(row)
+            (problems if status in ('待核实','发布失败','预审失败','提交前失败') else tags).append(status)
+        if copies[source] > 1:
+            tags.append('重复使用')
+        if number in changed:
+            tags.append('本次修改')
+        if problems:
+            issues += 1
+            tags += problems + ['仅看异常']
+        flags = '|'.join(tags)
+        badges = ''.join(f'<mark>{esc(t)}</mark> ' for t in tags if t != '仅看异常')
         details = ''.join(f'<dt>{esc(k)}</dt><dd>{esc(v)}</dd>' for k, v in fields(row))
-        cards.append(f'''<article><div class="media">{video}</div><div class="details">
-<div class="index">第 {esc(row.get('index', number))} 条 · {esc(Path(source).name)}</div>
-<h3>{esc(local)}</h3><p class="muted">北京时间 {esc(beijing)}</p>
-<div class="caption">{esc(row.get('title', ''))}</div><dl>{details}</dl>
-<p class="muted">原任务ID：{esc(row.get('post_id') or '尚未提交')}</p></div></article>''')
+        cards.append(f'''<article tabindex="-1" data-account="{esc(account)}" data-day="{esc(day)}" data-id="{number}" data-time="{esc(hour)}" data-error="{int(bool(problems))}" data-flags="{esc(flags)}">
+<div class="media">{video}</div><div class="details">
+<div class="index">第 {number} 条 · {esc(Path(source).name)}<br><b>@{esc(account)}</b></div>
+<div><h3>{esc(local)}</h3><p class="muted">北京时间 {esc(beijing)}</p></div>
+<div class="caption">{esc(row.get('title',''))}</div><div>{product_image(row,output)}{esc(product)}<p>{badges}</p></div>
+<button class="open">查看视频</button><dl>{details}</dl>
+<p class="muted post">原任务ID：{esc(row.get('post_id') or '尚未提交')}</p></div></article>''')
     generated = dt.datetime.now(ZoneInfo('Asia/Shanghai')).isoformat(timespec='seconds')
-    invalid = data.get('dry_run_invalid', 0)
-    warning = f'<p class="warning">{esc(invalid)} 条未通过校验，不可确认提交。</p>' if invalid else ''
-    return f'''<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src 'self' file:; img-src 'self' file:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>发布预览 · {esc(run_id)}</title><style>
-*{{box-sizing:border-box}}body{{margin:0;background:#f5f6fa;color:#192132;font:15px/1.65 system-ui,sans-serif}}main{{max-width:1120px;margin:auto;padding:32px 24px}}h1{{font-size:30px;margin:8px 0}}h2{{margin:32px 0 12px;font-size:21px}}h2 span{{color:#627086;font-size:16px;margin-left:12px}}h3{{font-size:18px;margin:10px 0}}.badge{{display:inline-block;background:#dfe9ff;color:#244b99;border-radius:20px;padding:5px 14px}}.muted,.index{{color:#627086;font-size:13px;overflow-wrap:anywhere}}.notice,.warning{{padding:14px 18px;background:#fff3d9;border-radius:12px}}article{{display:grid;grid-template-columns:260px 1fr;gap:26px;background:white;border:1px solid #e2e6ef;border-radius:18px;padding:22px;margin-bottom:20px;break-inside:avoid}}video{{display:block;width:100%;max-height:450px;background:#111;border-radius:12px}}.media a{{display:block;margin-top:8px;color:#2454a0}}.caption{{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f6fc;border-left:3px solid #668ce0;padding:15px;border-radius:4px;margin:16px 0}}dl{{display:grid;grid-template-columns:115px 1fr;gap:7px 12px}}dt{{color:#627086}}dd{{margin:0;overflow-wrap:anywhere}}footer{{font-size:13px;color:#627086;margin-top:30px}}@media(max-width:650px){{main{{padding:20px 14px}}article{{grid-template-columns:1fr;padding:16px}}.media{{max-width:300px;margin:auto;width:100%}}dl{{grid-template-columns:95px 1fr}}}}@media print{{video{{max-height:220px}}main{{padding:0}}}}
-</style></head><body><main><div class="badge">{esc(label)}</div><h1>视频发布预览</h1>
-<p>共 {len(rows)} 条任务 · 执行 {esc(run_id)}</p>
-<p class="notice">此页面只展示CLI原批次，不会提交或修改任务。请逐条播放核对画面、口播与字幕；英文文案不会自动翻译原视频。修改请在对话中提出。确认以最新完整预览为准。</p>
-{warning}{''.join(cards)}<footer>批次 {esc(batch)}<br>生成时间 {esc(generated)}<br>原素材位置保持不变。此页未验证完整解码或平台最终发布；未返回的设置均明确标注，不能视为已核实。排除、剩余与重复使用范围以同次对话及检查记录为准。</footer></main></body></html>'''
+    invalid = data.get('dry_run_invalid') or data.get('invalid') or 0
+    warning = ''
+    if not is_status and (invalid or issues):
+        label = '请先核对异常'
+        warning = '<p class="warning">有未通过校验或需核对的条目，不可确认提交。请先在对话中处理。</p>'
+    counts=[('任务',len(rows)),('账号',len(accounts)),('定时天数',len(dates)),('需核对',issues)]
+    note='原批次只读回看，查询异常时请核对原任务。' if is_status else '请逐条核对，修改时告诉我编号。筛选不会改变提交范围。'
+    footer=f'执行 {esc(run_id)} · 批次 {esc(batch)} · 生成于 {generated}<br>共 {len(copies)} 个文件，同号同一分钟 {conflicts} 条。已有排期和排除项见对话。'
+    return page(cards,label,counts,note,footer,warning)
 
 
-def write_preview(payload, output, run_id):
+def write_preview(payload, output, run_id, changed=()):
     # Render first: malformed input must not invalidate an existing review.
-    document = render(payload, output, run_id)
+    document = render(payload, output, run_id, changed)
     output.parent.mkdir(parents=True, exist_ok=True)
     if output.exists():
         stamp = dt.datetime.now().strftime('%Y%m%d_%H%M%S_%f')
         old = output.with_name('发布预览_历史_' + stamp + '.html')
         previous = output.read_text(encoding='utf-8')
+        previous = previous.replace('当前批次预览 · 等待对话确认', '历史预览 · 已失效')
         previous = previous.replace('<main>', '<main><p class="warning">历史快照，已被新页面替代；不可据此确认或提交。</p>', 1)
         old.write_text(previous, encoding='utf-8')
     temporary = output.with_suffix('.html.tmp')
@@ -132,6 +182,7 @@ def write_preview(payload, output, run_id):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--run', required=True)
+    parser.add_argument('--changed', type=int, nargs='+', default=[])
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[2]
     folder = run_directory(root, args.run)
@@ -145,8 +196,13 @@ def main():
     if any(row.get('video_file') not in paths for row in rows):
         raise ValueError('预览素材不在本次检查清单中，停止生成')
     output = root / '.workflow' / '过程文件' / args.run / '发布预览.html'
-    write_preview(payload, output, args.run)
-    print(json.dumps({'ok': True, 'batch': batch, 'html': str(output)}, ensure_ascii=False))
+    signature=None
+    if 'entries' not in payload['data'] and not any(r.get('post_id') for r in rows):
+        signature,hashes=review_digest(batch,rows)
+        if any(hashes[i['source_path']]!=i.get('sha256') for i in inventory['items'] if i['source_path'] in hashes):
+            raise ValueError('素材已变更，请重新检查')
+    write_preview(payload, output, args.run, args.changed)
+    print(json.dumps({'ok': True, 'batch': batch, 'html': str(output), 'review_digest':signature}, ensure_ascii=False))
 
 
 if __name__ == '__main__':

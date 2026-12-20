@@ -34,3 +34,23 @@ def sha256(path):
         for chunk in iter(lambda: stream.read(1024 * 1024), b''):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def display_status(row):
+    """Never treat a cached status as evidence of a fresh result."""
+    if row.get('refresh_error') or row.get('submission_status') == 'unknown':
+        return '待核实'
+    if row.get('post_id') and row.get('submission_status') in ('failed_before_submission','not_attempted'):
+        return '待核实'
+    if row.get('submission_status') == 'failed_before_submission':
+        return '提交前失败'
+    raw = row.get('post_status') or row.get('platform_status')
+    if not row.get('post_id'):
+        return '未尝试' if row.get('submission_status') == 'not_attempted' else '待核实'
+    return {'SUCCESS': '已发布', 'COMPLETED': '已发布', 'FAILED': '发布失败',
+            'FAIL': '发布失败', 'CANCELLED': '已取消', 'CANCELED': '已取消',
+            'WAITING_SUBMIT': '等待发布', 'PRE_CHECK_PASSED': '预审通过',
+            'PRE_CHECK_FAILED': '预审失败', 'PROCESSING': '处理中',
+            'SUBMIT_FAILED':'发布失败','PRE_CHECK_REJECTED':'预审失败',
+            'PRE_CHECK':'处理中','SUBMITTING':'处理中','PRE_CHECK_SUBMITTING':'处理中',
+            'PUBLISHING': '处理中', 'PENDING': '处理中'}.get(raw, '待核实')

@@ -39,7 +39,8 @@
   "review": {
     "html_preview": true,
     "ask_music_and_cover_once": true,
-    "check_audio_and_video_language": true
+    "check_audio_and_video_language": false,
+    "content_analysis": "on_request"
   },
   "archive": {
     "mode": "copy_after_platform_success",

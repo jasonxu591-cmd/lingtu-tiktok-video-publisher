@@ -24,3 +24,8 @@ __pycache__/
 *.pem
 *.key
 *.zip
+/发布管理.html
+/.workflow/配置/我的发布偏好.json
+/.workflow/配置/我的发布偏好.tmp
+/素材库/
+/.workflow/导入.lock

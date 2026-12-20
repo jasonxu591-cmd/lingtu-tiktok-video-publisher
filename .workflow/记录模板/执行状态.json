@@ -1,7 +1,7 @@
 {
   "schema_version": "0.1.0",
   "run_id": null,
-  "workflow_version": "0.1.2",
+  "workflow_version": "0.6.0",
   "created_at": null,
   "updated_at": null,
   "record_timezone": null,
@@ -22,7 +22,8 @@
     "preview_displayed_at": null,
     "confirmed_at": null,
     "user_message": null,
-    "invalidated_at": null
+    "invalidated_at": null,
+    "review_digest": null
   },
   "submission_counts": {
     "total": 0,
@@ -54,7 +55,8 @@
     "reason",
     "queried_at",
     "evidence",
-    "archive"
+    "archive",
+    "refresh_error"
   ],
   "_notes": [
     "只记录真实索引、确认与结果摘要；不保存可执行发布条目或请求体。",
@@ -71,6 +73,8 @@
     "audio_checked": false,
     "video_language_checked": false,
     "music_choice": null,
-    "cover_choice": null
+    "cover_choice": null,
+    "content_review_path": null,
+    "content_reviewed_at": null
   }
 }

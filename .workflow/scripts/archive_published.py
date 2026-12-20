@@ -30,6 +30,9 @@ def archive_entries(root, folder, payload, copy=False):
     results = []
     for row in rows:
         post_id = row.get('post_id')
+        if row.get('refresh_error') or payload['data'].get('refresh_error'):
+            results.append({'post_id': post_id, 'action': 'skip_refresh_error'})
+            continue
         if row.get('post_status') not in ('SUCCESS', 'COMPLETED'):
             results.append({'post_id': post_id, 'action': 'skip_not_published', 'platform_status': row.get('post_status')})
             continue

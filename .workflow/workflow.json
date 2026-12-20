@@ -2,9 +2,9 @@
   "schema_version": "0.1.0",
   "workflow_id": "tiktok-video-batch-publish",
   "name": "TikTok视频批量发布",
-  "version": "0.1.2",
+  "version": "0.6.0",
   "kind": "workflow",
-  "updated_at": "2026-10-28",
+  "updated_at": "2026-12-20",
   "entrypoint": "AGENTS.md",
   "intended_agents": [
     "Codex",
@@ -37,7 +37,8 @@
         "publish status",
         "publish quota",
         "publish posts list",
-        "publish publish-config"
+        "publish publish-config",
+        "publish posts detail"
       ]
     },
     "skills": [
@@ -45,7 +46,9 @@
     ],
     "runtime": {
       "python": ">=3.9",
-      "ffprobe": "required_for_local_inspection"
+      "ffprobe": "required_for_local_inspection",
+      "ffmpeg": "required_for_content_sampling",
+      "swift": "optional_macos_vision_ocr"
     }
   },
   "paths": {
@@ -68,7 +71,17 @@
     "user_guide": "使用指南.html",
     "user_guide_source": ".workflow/使用指南源稿.md",
     "user_guide_content": ".workflow/配置/使用指南.json",
-    "user_guide_builder": ".workflow/scripts/build_guide.py"
+    "user_guide_builder": ".workflow/scripts/build_guide.py",
+    "dashboard": "发布管理.html",
+    "dashboard_script": ".workflow/scripts/dashboard.py",
+    "assistant_script": ".workflow/scripts/assist.py",
+    "preferences": ".workflow/配置/我的发布偏好.json",
+    "content_review_script": ".workflow/scripts/content_review.py",
+    "preflight_script": ".workflow/scripts/stability.py",
+    "rehearsal_script": ".workflow/scripts/rehearsal.py",
+    "library": "素材库",
+    "intake_script": ".workflow/scripts/intake.py",
+    "planning_script": ".workflow/scripts/planning.py"
   },
   "execution_mode": "agent_guided",
   "publish_included": true,
