@@ -1,6 +1,6 @@
 # 灵途 TikTok 视频批量发布
 
-**[⬇ 下载最新版 ZIP（V0.6.0）](https://github.com/jasonxu591-cmd/lingtu-tiktok-video-publisher/releases/download/v0.6.0/lingtu-tiktok-video-publisher-V0.6.0.zip)** · [使用指南](https://link2.cn/t/tiktok-video-publish-workflow) · [版本更新](https://github.com/jasonxu591-cmd/lingtu-tiktok-video-publisher/releases/latest) · [English](README.en.md)
+**[⬇ 下载最新版 ZIP（V0.6.2）](https://github.com/jasonxu591-cmd/lingtu-tiktok-video-publisher/releases/download/v0.6.2/lingtu-tiktok-video-publisher-V0.6.2.zip)** · [使用指南](https://link2.cn/t/tiktok-video-publish-workflow#guide) · [版本更新](https://github.com/jasonxu591-cmd/lingtu-tiktok-video-publisher/releases/latest) · [English](README.en.md)
 
 把视频或文件夹拖进 Codex 或 WorkBuddy，告诉它发到哪些 TikTok 账号、是否挂商品、按哪个时区排期。工作流会检查重复素材，按账号安排时间。你可以在本地预览里逐条核对视频、文案、商品和发布时间，确认后再提交。
 
@@ -18,7 +18,7 @@
 
 ## 快速开始
 
-1. **解压完整 ZIP**，保留隐藏的 `.workflow/` 目录。用 Codex 或 WorkBuddy 打开整个文件夹，双击 `使用指南.html` 查看离线指南。
+1. **解压完整 ZIP**，保留隐藏的 `.workflow/` 目录。用 Codex 或 WorkBuddy 打开整个文件夹，打开 `发布管理.html`，点击右上角的「使用指南」查看[在线指南](https://link2.cn/t/tiktok-video-publish-workflow#guide)。
 2. **检查环境和授权**。把下面这段话发给 Agent，按提示完成本机配置。
 
    > 请读取 AGENTS.md，检查 Python 3.9+、ffprobe、灵途 CLI 和 lingtu-video-publish 技能，再检查灵途 AI 凭证和 TikTok 账号授权。先不要上传视频或提交任务。
@@ -36,7 +36,7 @@
 
 ## 验证范围
 
-V0.6.0 已通过 58 项本地测试。旧版在 Codex 上验证过单账号 Business 视频上传、定时提交和状态查询。平台最终成功、真实归档、多账号、带货和 WorkBuddy 仍待完整验证。详见[验收摘要](.workflow/验收记录.md)和[本地工具说明](.workflow/本地工具说明.md)。
+V0.6.2 已通过 60 项本地测试。旧版在 Codex 上验证过单账号 Business 视频上传、定时提交和状态查询。平台最终成功、真实归档、多账号、带货和 WorkBuddy 仍待完整验证。详见[验收摘要](.workflow/验收记录.md)和[本地工具说明](.workflow/本地工具说明.md)。
 
 ## 联系我们
 

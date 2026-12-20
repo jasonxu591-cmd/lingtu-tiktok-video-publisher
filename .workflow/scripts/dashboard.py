@@ -23,6 +23,9 @@ def stamp(value):
     return dt.datetime.fromisoformat(value.replace('Z', '+00:00')).astimezone(ZoneInfo('Asia/Shanghai')).strftime('%Y-%m-%d %H:%M')
 
 
+GUIDE_URL = json.loads((Path(__file__).resolve().parents[1] / 'workflow.json').read_text(encoding='utf-8'))['paths']['user_guide']
+
+
 def build(root):
     runs = root / '.workflow/任务'
     results, notices, names, scans = {}, [], {}, []
@@ -107,7 +110,7 @@ def build(root):
         warnings += '<details><summary>按处理方式汇总</summary>'+''.join(f'<p>{e(action)} · {count} 条</p>' for action,count in actions.items())+'</details>'
     generated = stamp(dt.datetime.now(ZoneInfo('Asia/Shanghai')).isoformat())
     return f'''<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-{head}<title>发布管理 · 灵途工作流</title></head><body><main><header>灵途工作流　/　TikTok 视频<a href="使用指南.html">使用指南 ↗</a></header>
+{head}<title>发布管理 · 灵途工作流</title></head><body><main><header>灵途工作流　/　TikTok 视频<a href="{escape(GUIDE_URL, quote=True)}">使用指南 ↗</a></header>
 <h1>发布管理</h1><p>本地快照 · 生成于 {generated}（北京时间）</p>
 <p class="muted">仅汇总本目录的记录。刷新网页不会查询平台。要获取最新结果，请在对话中说“更新发布结果”。</p>
 {metric}{warnings}{library_panel}<h2>视频与任务</h2><p>{scan}</p>
