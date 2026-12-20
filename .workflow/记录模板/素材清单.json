@@ -1,0 +1,19 @@
+{
+  "schema_version": "0.1.0",
+  "source_directory": null,
+  "scanned_at": null,
+  "ffprobe_available": null,
+  "candidate_count": 0,
+  "unique_readable_count": 0,
+  "duplicate_count": 0,
+  "items": [],
+  "scan_errors": [],
+  "_notes": [
+    "由真实素材检查结果生成；保留重复源路径、哈希、读取问题。",
+    "不含账号、商品、文案、排期或发布请求；不能直接用于CLI提交。",
+    "与历史执行核对已提交和未知素材，不能只按文件名判断新增。",
+    "history、history_status和blocked_from_new_batch为本地历史索引；CLI私有状态仍是提交依据。"
+  ],
+  "history_blocked_count": 0,
+  "history_errors": []
+}

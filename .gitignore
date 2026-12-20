@@ -1,0 +1,26 @@
+# 隐藏目录用于组织文件，不提供访问隔离或加密。
+.DS_Store
+/待发布/*
+!/待发布/.gitkeep
+/参考/*
+!/参考/.gitkeep
+/输出/*
+!/输出/.gitkeep
+/.workflow/任务/*
+!/.workflow/任务/.gitkeep
+/.workflow/本次任务.md
+/.lingtu/*
+!/.lingtu/.gitkeep
+/.workflow/过程文件/*
+!/.workflow/过程文件/.gitkeep
+__pycache__/
+*.pyc
+
+/已发布/
+/.workflow/维护/
+/.workflow/重置备份/
+.env
+.env.*
+*.pem
+*.key
+*.zip

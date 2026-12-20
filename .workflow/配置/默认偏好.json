@@ -1,0 +1,51 @@
+{
+  "record_timezone": "Asia/Shanghai",
+  "publish_timezone": null,
+  "platform": null,
+  "creator_usernames": [],
+  "distribution": null,
+  "product_mapping": null,
+  "schedule": {
+    "mode": null,
+    "start_date": null,
+    "posts_per_day": null,
+    "times": [],
+    "existing_schedule_policy": null
+  },
+  "caption": {
+    "source": null,
+    "language": null,
+    "overwrite_existing": false
+  },
+  "preserve_originals": true,
+  "scan": {
+    "recursive": true,
+    "follow_symlinks": false,
+    "duplicate_policy": "review_before_preview"
+  },
+  "reuse_preferences": true,
+  "require_current_preview_confirmation": true,
+  "refresh_once_after_submit": true,
+  "continuous_monitoring": false,
+  "delivery": {
+    "include_result_report": true
+  },
+  "_notes": [
+    "null表示未指定，需要引导补齐；不能当作立即发布、零条或已确认。",
+    "record_timezone仅用于执行记录；不得用它推断发布时间的时区。",
+    "复用的是偏好，不能复用上批发布确认。账号、商品和额度每批检查。",
+    "未指定的可选发布设置按当前Skill与账号能力处理，预览需显示实际生效值。"
+  ],
+  "review": {
+    "html_preview": true,
+    "ask_music_and_cover_once": true,
+    "check_audio_and_video_language": true
+  },
+  "archive": {
+    "mode": "copy_after_platform_success",
+    "preserve_original_name_and_path": true,
+    "date_basis": "scheduled_local_date",
+    "root": "已发布",
+    "continuous_monitoring": false
+  }
+}

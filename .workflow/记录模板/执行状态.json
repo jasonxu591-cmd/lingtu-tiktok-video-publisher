@@ -1,0 +1,76 @@
+{
+  "schema_version": "0.1.0",
+  "run_id": null,
+  "workflow_version": "0.1.2",
+  "created_at": null,
+  "updated_at": null,
+  "record_timezone": null,
+  "status": "planned",
+  "stage": "inspect",
+  "previous_run": null,
+  "requirements_summary": {},
+  "missing_information": [],
+  "cli": {
+    "version": null,
+    "skill_version": null,
+    "batch_ids": [],
+    "state_available": null
+  },
+  "confirmation": {
+    "confirmed": false,
+    "batch_id": null,
+    "preview_displayed_at": null,
+    "confirmed_at": null,
+    "user_message": null,
+    "invalidated_at": null
+  },
+  "submission_counts": {
+    "total": 0,
+    "submitted": 0,
+    "failed_before_submission": 0,
+    "unknown": 0,
+    "not_attempted": 0
+  },
+  "platform_counts": {
+    "with_post_id": 0,
+    "success": 0,
+    "pending": 0,
+    "precheck_passed": 0,
+    "failed": 0,
+    "cancelled": 0,
+    "unavailable": 0
+  },
+  "items": [],
+  "_item_fields": [
+    "item_id",
+    "source_sha256",
+    "source_paths",
+    "creator_username",
+    "product_id",
+    "batch_id",
+    "post_id",
+    "submission_status",
+    "platform_status",
+    "reason",
+    "queried_at",
+    "evidence",
+    "archive"
+  ],
+  "_notes": [
+    "只记录真实索引、确认与结果摘要；不保存可执行发布条目或请求体。",
+    "CLI原批次是提交状态来源，本文件不能替代其状态库。",
+    "修改预览后清除confirmation。旧记录不构成本批授权。",
+    "submission_counts与platform_counts分别闭合，不跨组合计。",
+    "archive仅记录平台成功后的副本索引；原素材不重命名、不移动。HTML仅展示真实CLI原批次，不作为提交输入。"
+  ],
+  "review": {
+    "html_path": null,
+    "batch_id": null,
+    "generated_at": null,
+    "mode": null,
+    "audio_checked": false,
+    "video_language_checked": false,
+    "music_choice": null,
+    "cover_choice": null
+  }
+}
