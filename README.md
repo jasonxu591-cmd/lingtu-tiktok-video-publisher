@@ -1,39 +1,47 @@
 # 灵途 TikTok 视频批量发布
 
-把本地视频或文件夹拖进对话，用对话安排账号、商品和发布时间。提交前，先在本地 HTML 预览里逐条核对视频、文案、账号、商品和当地时间。只有你明确确认后，Agent 才会提交这一批任务。
+**[⬇ 下载最新版 ZIP（V0.6.0）](https://github.com/jasonxu591-cmd/lingtu-tiktok-video-publisher/releases/download/v0.6.0/lingtu-tiktok-video-publisher-V0.6.0.zip)** · [使用指南](.workflow/使用指南源稿.md) · [版本更新](https://github.com/jasonxu591-cmd/lingtu-tiktok-video-publisher/releases/latest) · [English](README.en.md)
 
-## 第一次使用
+把视频或文件夹拖进 Codex 或 WorkBuddy，告诉它发到哪些 TikTok 账号、是否挂商品、按哪个时区排期。工作流会检查重复素材，按账号安排时间。你可以在本地预览里逐条核对视频、文案、商品和发布时间，确认后再提交。
 
-1. [下载 v0.6.0 完整工作流](https://github.com/jasonxu591-cmd/lingtu-tiktok-video-publisher/releases/download/v0.6.0/lingtu-tiktok-video-publisher-V0.6.0.zip) 并解压，保留隐藏的 `.workflow/` 目录。用 Codex 或 WorkBuddy 打开整个文件夹。
-2. 打开根目录的 `使用指南.html` 查看离线指南，或直接阅读[使用指南](.workflow/使用指南源稿.md)。
-3. 将下面这段话发给 Agent，先检查环境。
+![灵途发布管理示例，展示等待发布、处理中和已发布的任务，以及账号、日期和状态筛选](docs/images/dashboard-preview.png)
 
-> 请读取 AGENTS.md，检查灵途 CLI、lingtu-video-publish 技能、Python 3.9+ 和 ffprobe，再检查灵途 AI 凭证和 TikTok 账号授权。先不要上传视频或提交任务。
+*截图使用虚构的咖啡杯系列任务。下载包里的发布管理页从空白记录开始。*
 
-如需安装，请参考[灵途 CLI 安装指南](https://lingtuzaowu.com/cli/install.md)。请在本机完成授权，勿将密钥粘贴到聊天或仓库。
+## 先看一个例子
 
-## 试一批视频
+假设你有 6 条咖啡杯视频，想分给两个账号，每条只发一次。拖入文件夹后，可以这样说：
 
-将视频或文件夹拖入对话，或将原视频放进 `待发布/`，商品资料和已有文案放进 `参考/`。也可以直接指定本机视频目录。
+> 只处理这次拖入的新视频。把 6 条视频平均分给我选的两个 Business 账号，不挂商品。按纽约时间，每个账号每天上午 10 点发一条，从各自最后一条排期之后接着排。用英文文案、保留原声、首帧做封面。先给我完整预览。
 
-> 帮我检查待发布目录，列出重复或曾提交的视频。用我的 TikTok Business 账号发不带货视频，按纽约时间每天上午 10 点发一条。先跟我确认账号和开始日期，再给我逐条预览。
+如果 6 条视频都是新素材，两个账号各分到 3 条。打开预览，按账号和日期检查排期。如果想调整，可以说「把第二条改到当地下午 3 点，其他不变」。改完后再核对整批预览。
 
-带货时请说明每条视频对应的 TikTok Shop 商品。多账号发布时，请说明每条只发一次，还是每个账号都发全部。
+## 快速开始
 
-## 查询结果
+1. **解压完整 ZIP**，保留隐藏的 `.workflow/` 目录。用 Codex 或 WorkBuddy 打开整个文件夹，双击 `使用指南.html` 查看离线指南。
+2. **检查环境和授权**。把下面这段话发给 Agent，按提示完成本机配置。
 
-打开 `发布管理.html` 查看本地进度，在 `输出/` 查看报告。已提交的定时任务可能仍在等待平台执行。只有平台返回 `SUCCESS` 或 `COMPLETED` 才计入发布成功。后续可以说「查一下上批视频的状态」，Agent 会核对原批次。
+   > 请读取 AGENTS.md，检查 Python 3.9+、ffprobe、灵途 CLI 和 lingtu-video-publish 技能，再检查灵途 AI 凭证和 TikTok 账号授权。先不要上传视频或提交任务。
 
-仓库只包含工作流模板。复制目录不会迁移 CLI 的提交记录。换电脑后请先核对原任务，避免重复发布。
+3. **导入视频**。拖入本地文件、文件夹，或指定本机路径。也可以把视频放进 `待发布/`，将商品说明和已有文案放进 `参考/`。导入时会校验副本并按内容去重，原片留在原处。
+4. **核对后提交**。带货视频要逐条确认 TikTok Shop 商品。不带货视频使用 Business 账号。确认预览后，Agent 才会提交这一批任务。
+
+安装与授权可参考[灵途 CLI 安装指南](https://lingtuzaowu.com/cli/install.md)。请在本机完成授权，勿将密钥粘贴到聊天或仓库。
+
+## 查看进度
+
+双击 `发布管理.html`，按账号、日期或状态筛选任务。在对话里说「更新上批视频的发布结果」，再打开管理页查看最新记录。刷新浏览器只会重新加载本地快照。逐批报告保存在 `输出/`。
+
+**已提交的定时任务可能仍在等待发布。** 只有平台返回 `SUCCESS` 或 `COMPLETED` 才计入发布成功。换电脑或查询中断时，先核对原任务，避免重复提交。分享工作流时请使用顶部的干净下载包，保护本机素材和账号记录。
 
 ## 验证范围
 
-v0.6.0 支持导入去重、按账号续排、卡片预览和离线演练。内容分析需主动提出，抽帧需要 FFmpeg。个人偏好和素材库仅保存在本机，请勿分享使用过的目录。
+V0.6.0 已通过 58 项本地测试。旧版在 Codex 上验证过单账号 Business 视频上传、定时提交和状态查询。平台最终成功、真实归档、多账号、带货和 WorkBuddy 仍待完整验证。详见[验收摘要](.workflow/验收记录.md)和[本地工具说明](.workflow/本地工具说明.md)。
 
-旧版已在 Codex 上验证单账号 Business 视频上传、定时提交和状态查询。平台最终成功、真实归档、多账号、带货和 WorkBuddy 仍待完整验证。详见[验收摘要](.workflow/验收记录.md)。
+## 联系我们
 
-本地测试使用临时素材，不提交平台任务。
+使用中遇到问题，可扫码联系灵途 AI 团队，备注「视频发布」。
 
-```sh
-python3 -m unittest discover -s .workflow/tests -v
-```
+<img src="docs/images/wechat-qr.png" width="220" alt="灵途 AI 团队客服微信二维码">
+
+[灵途 AI 导航](https://link2.cn/) · [灵途 AI](https://ailingtu.com/) · [灵途 TikTok 图文批量复刻](https://github.com/jasonxu591-cmd/lingtu-tiktok-carousel)
